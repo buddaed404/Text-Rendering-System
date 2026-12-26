@@ -23,7 +23,6 @@ TextTable::~TextTable()
 void TextTable::Load(std::string file)
 {
     std::ifstream readFile(file);
-    int index;
     std::string sentence, type;
 
     getline(readFile, file); //skip first line

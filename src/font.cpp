@@ -27,8 +27,9 @@ int Font::getLineHeight() const
 {
     return lineHeight;
 }
-/** @brief Returns the array of atlas texture pointers.
- *  @return Pointer to the font's atlas texture array.
+/** @brief Returns the atlas texture for a font page.
+ *  @param[in] page Atlas page index.
+ *  @return Non-owning pointer to the requested page texture.
  */
 const wolf::Texture *Font::getTexture(int page) const
 {
@@ -46,7 +47,7 @@ void Font::init(std::string file)
     {
         getline(readFile, file);
         std::string line = "lineHeight=";
-        int index = file.find(line);
+        std::string::size_type index = file.find(line);
         if (index != std::string::npos) // if the specified string is found in the current line
         {
             line = file.substr(file.find(line) + line.length(), 3);

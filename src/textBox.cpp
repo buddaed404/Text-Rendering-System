@@ -69,9 +69,9 @@ void TextBox::_init()
         newDec.push_back(std::move(declaration));
     }
 
-    vertBuf.swap(newVertBuf);
-    dec.swap(newDec);
-    pageCharCount.swap(newPageCharCount);
+    dec = std::move(newDec);
+    vertBuf = std::move(newVertBuf);
+    pageCharCount = std::move(newPageCharCount);
     pagecount = newPageCount;
 }
 
@@ -135,7 +135,7 @@ void TextBox::SetColor(glm::vec4 inColor)
  */
 int TextBox::_CalcLineLength(std::string const sentence, int i) const
 {
-    float cursorX = 0;
+    int cursorX = 0;
 
     for (i; i < sentence.length(); i++)
     {
@@ -231,18 +231,18 @@ void TextBox::_ConstructQuads(std::vector<std::vector<Vertex>> &vertices, int pa
     // position quads vertices
     for (int i = 0; i < sentence.length(); i++)
     {
-        float u = font->getChar(sentence[i]).x;
-        float v = font->getChar(sentence[i]).y;
-        float width = font->getChar(sentence[i]).width;
-        float height = font->getChar(sentence[i]).height;
-        float xoffset = font->getChar(sentence[i]).xoffset;
+        float u = static_cast<float>(font->getChar(sentence[i]).x);
+        float v = static_cast<float>(font->getChar(sentence[i]).y);
+        float width = static_cast<float>(font->getChar(sentence[i]).width);
+        float height = static_cast<float>(font->getChar(sentence[i]).height);
+        float xoffset = static_cast<float>(font->getChar(sentence[i]).xoffset);
         float yoffset = 0;
         int page = font->getChar(sentence[i]).page % pageCount;
 
         // adjust height specifically for problematic letters
         if (sentence[i] == 'g' || sentence[i] == 'j' || sentence[i] == 'p' || sentence[i] == 'q' || sentence[i] == 'y')
         {
-            yoffset = -font->getChar(sentence[i]).yoffset / 2;
+            yoffset = static_cast<float>(-font->getChar(sentence[i]).yoffset / 2);
         }
 
         if (cursorX + font->getChar(sentence[i]).xadvance > textBoxWidth)
