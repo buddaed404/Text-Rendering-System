@@ -2,6 +2,8 @@
 #include "font.h"
 #include <utility>
 
+using BufferHandle = std::unique_ptr<wolf::VertexBuffer, text_rendering::detail::BufferDeleter>;
+
 /** @brief Creates a text box using the supplied font and dimensions.
  *  @param[in] inFont Font metrics and atlas used to render the text.
  *  @param[in] str Initial text to lay out.
@@ -49,7 +51,7 @@ void TextBox::_init()
     _ConstructQuads(newVertices, newPageCount);
 
     std::vector<BufferHandle> newVertBuf;
-    std::vector<VertexDeclarationHandle> newDec;
+    std::vector<std::unique_ptr<wolf::VertexDeclaration>> newDec;
     newVertBuf.reserve(newPageCount);
     newDec.reserve(newPageCount);
 
@@ -58,7 +60,7 @@ void TextBox::_init()
         newVertBuf.emplace_back(wolf::BufferManager::CreateVertexBuffer(
             newVertices[i].data(), static_cast<unsigned int>(newVertices[i].size() * sizeof(Vertex))));
 
-        VertexDeclarationHandle declaration(new wolf::VertexDeclaration());
+        std::unique_ptr<wolf::VertexDeclaration> declaration(new wolf::VertexDeclaration());
         declaration->Begin();
         declaration->AppendAttribute(wolf::AT_Position, 3, wolf::CT_Float);
         declaration->AppendAttribute(wolf::AT_TexCoord1, 2, wolf::CT_Float);

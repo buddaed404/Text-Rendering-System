@@ -8,6 +8,7 @@
 #include <map>
 #include <vector>
 #include <string>
+#include <memory>
 #include "resourceDeleters.h"
 
 /** @brief Stores atlas coordinates and layout metrics for one glyph. */
@@ -32,7 +33,7 @@ public:
 
 private:
     std::map<char, s_font> characters;
-    std::vector<TextureHandle> tex;
+    std::vector<std::unique_ptr<wolf::Texture, text_rendering::detail::TextureDeleter>> tex;
     std::string PNG;
 
     int pages = 0;

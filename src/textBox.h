@@ -6,6 +6,7 @@
 #include "font.h"
 #include "resourceDeleters.h"
 #include <vector>
+#include <memory>
 
 /** @brief Selects horizontal or vertical text alignment. */
 enum alignment
@@ -53,9 +54,9 @@ private:
     alignment hAlignment = AL_left;
     alignment vAlignment = AL_Vcenter;
 
-    std::vector<BufferHandle> vertBuf;
-    std::vector<VertexDeclarationHandle> dec;
-    ProgramHandle program;
+    std::vector<std::unique_ptr<wolf::VertexBuffer, text_rendering::detail::BufferDeleter>> vertBuf;
+    std::vector<std::unique_ptr<wolf::VertexDeclaration>> dec;
+    std::unique_ptr<wolf::Program, text_rendering::detail::ProgramDeleter> program;
 
     int pagecount = 0;
     std::vector<int> pageCharCount;

@@ -6,6 +6,11 @@
 #include "../wolf/wolf.h"
 #include <memory>
 
+namespace text_rendering
+{
+namespace detail
+{
+
 /** @brief Releases a texture through its reference-counted manager. */
 struct TextureDeleter
 {
@@ -42,16 +47,5 @@ struct BufferDeleter
     }
 };
 
-/** @brief Deletes a vertex declaration directly. */
-struct VertexDeclarationDeleter
-{
-    void operator()(wolf::VertexDeclaration *declaration) const
-    {
-        delete declaration;
-    }
-};
-
-using TextureHandle = std::unique_ptr<wolf::Texture, TextureDeleter>;
-using ProgramHandle = std::unique_ptr<wolf::Program, ProgramDeleter>;
-using BufferHandle = std::unique_ptr<wolf::VertexBuffer, BufferDeleter>;
-using VertexDeclarationHandle = std::unique_ptr<wolf::VertexDeclaration, VertexDeclarationDeleter>;
+}
+}
