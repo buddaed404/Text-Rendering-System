@@ -2,40 +2,42 @@
 #include <iostream>
 #include <fstream>
 
+/** @brief Loads font atlas textures and glyph metrics from BMFont files.
+ *  @param[in] png Path pattern for the font atlas image pages.
+ *  @param[in] fnt Path to the BMFont descriptor.
+ */
 Font::Font(std::string const png, std::string const fnt)
 {
     PNG = png;
     init(fnt);
 }
 
-Font::~Font()
-{
-    int i = 0;
-
-    // destory all alocated textures
-    while (i < pages)
-    {
-        wolf::TextureManager::DestroyTexture(tex[i]);
-        i++;
-    }
-
-    free(tex);
-}
-
+/** @brief Returns the nominal font size from the BMFont descriptor.
+ *  @return Font size in pixels.
+ */
 int Font::getSize() const
 {
     return size;
 }
 
+/** @brief Returns the line spacing from the BMFont descriptor.
+ *  @return Line height in pixels.
+ */
 int Font::getLineHeight() const
 {
     return lineHeight;
 }
-wolf::Texture **Font::getFontsheets() const
+/** @brief Returns the array of atlas texture pointers.
+ *  @return Pointer to the font's atlas texture array.
+ */
+const wolf::Texture *Font::getTexture(int page) const
 {
-    return tex;
+    return tex.at(page).get();
 }
 
+/** @brief Loads atlas pages and per-character metrics from a descriptor.
+ *  @param[in] file Path to the BMFont descriptor file.
+ */
 void Font::init(std::string file)
 {
     std::ifstream readFile(file);
@@ -71,11 +73,11 @@ void Font::init(std::string file)
         }
     }
 
-    tex = (wolf::Texture **)malloc(sizeof(wolf::Texture) * pages);
+    tex.reserve(pages);
     for (int i = 0; i < pages; i++)
     {
         PNG[PNG.length() - 5] = '0' + i;
-        tex[i] = wolf::TextureManager::CreateTexture(PNG);
+        tex.emplace_back(wolf::TextureManager::CreateTexture(PNG));
     }
 
     while (getline(readFile, file))
@@ -126,13 +128,17 @@ void Font::init(std::string file)
         temp.erase(std::remove(temp.begin(), temp.end(), ' '), temp.end());
         int page = std::stoi(temp);
 
-        s_font font = {tex[page], x, y, width, height, xoffset, yoffset, xadvance, page};
+        s_font font = {tex[page].get(), x, y, width, height, xoffset, yoffset, xadvance, page};
 
         characters.insert(std::pair<char, s_font>(ID, font));
     }
     readFile.close();
 }
 
+/** @brief Looks up the metrics for a glyph.
+ *  @param[in] character Character whose glyph metrics are requested.
+ *  @return Atlas coordinates, offsets, advance, and page for the glyph.
+ */
 s_font Font::getChar(char const character) const
 {
     return characters.find(character)->second;

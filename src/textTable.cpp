@@ -5,6 +5,7 @@
 std::map<std::string, std::string> TextTable::english;
 std::map<std::string, std::string> TextTable::french;
 
+/** @brief Creates a text table using English as the default language. */
 TextTable::TextTable()
 {
     //default language
@@ -16,6 +17,9 @@ TextTable::~TextTable()
 
 }
 
+/** @brief Loads keyed English and French strings from a tab-delimited file.
+ *  @param[in] file Path to the text data file.
+ */
 void TextTable::Load(std::string file)
 {
     std::ifstream readFile(file);
@@ -38,11 +42,18 @@ void TextTable::Load(std::string file)
 
 }
 
+/** @brief Selects the language used for subsequent lookups.
+ *  @param[in] inLanguage Language name to select.
+ */
 void TextTable::SetLanguage(std::string inLanguage)
 {
     language = inLanguage;
 }
 
+/** @brief Retrieves a localized string by key.
+ *  @param[in] string Key to look up in the selected language.
+ *  @return Localized text associated with the key.
+ */
 std::string TextTable::GetString(std::string string) const
 {
     if (language.compare("English") == 0)

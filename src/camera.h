@@ -1,6 +1,11 @@
+/**
+ * @file
+ * @brief Declares the interactive camera used by the text-rendering sample.
+ */
 #pragma once
 #include "../wolf/wolf.h"
 
+/** @brief Updates a view camera from application keyboard and mouse input. */
 class Camera
 {
 public:

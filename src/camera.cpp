@@ -1,5 +1,8 @@
 #include "camera.h"
 
+/** @brief Creates a camera attached to an application window.
+ *  @param[in] inApp Application that supplies input and owns the window.
+ */
 Camera::Camera(wolf::App *inApp)
 {
     app = inApp;
@@ -10,11 +13,17 @@ Camera::~Camera()
 {
 }
 
+/** @brief Builds the camera view transform.
+ *  @return View matrix for the current camera orientation and position.
+ */
 glm::mat4 Camera::getViewMatrix() const
 {
     return glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
 }
 
+/** @brief Updates camera movement and orientation from current input.
+ *  @param[in] dt Elapsed time in seconds since the previous update.
+ */
 void Camera::update(float dt)
 {
     glm::vec2 mousePos = app->getMousePos();
