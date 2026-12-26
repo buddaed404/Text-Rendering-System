@@ -9,26 +9,26 @@ void SampleTextRunner::init()
 	font1.reset();
 	font2.reset();
 	font3.reset();
-	textTable.reset(new TextTable());
+	textTable = std::make_unique<TextTable>();
 	textTable->Load("data/text.dat");
 	textTable->SetLanguage("English");
 	std::string str = textTable->GetString("str_course_name");
 
-	font1.reset(new Font("data/Aerialsize50_0.png", "data/Aerialsize50.fnt"));
-	textBox1.reset(new TextBox(font1.get(), str, 400.0f, 200.0f));
+	font1 = std::make_unique<Font>("data/Aerialsize50_0.png", "data/Aerialsize50.fnt");
+	textBox1 = std::make_unique<TextBox>(font1.get(), str, 400.0f, 200.0f);
 	textBox1->SetColor(glm::vec4(1, 0, 0, 1));
 	textBox1->SetHorizontalAlignment(AL_center);
 	textBox1->SetText("horizontal  centered text");
 
-	font2.reset(new Font("data/AerialSize32_0.png", "data/AerialSize32.fnt"));
-	textBox2.reset(new TextBox(font2.get(), str, 400.0f, 200.0f));
+	font2 = std::make_unique<Font>("data/AerialSize32_0.png", "data/AerialSize32.fnt");
+	textBox2 = std::make_unique<TextBox>(font2.get(), str, 400.0f, 200.0f);
 	textBox2->setPosition(glm::vec3(0, -200, 0));
 	textBox2->SetVerticalAlignment(AL_bottom);
 	textBox2->SetColor(glm::vec4(0, 1, 0, 1));
 	textBox2->SetText("bottom to top vertical alignment");
 
-	font3.reset(new Font("data/AerialSize24_0.png", "data/AerialSize24.fnt"));
-	textBox3.reset(new TextBox(font3.get(), str, 400.0f, 200.0f));
+	font3 = std::make_unique<Font>("data/AerialSize24_0.png", "data/AerialSize24.fnt");
+	textBox3 = std::make_unique<TextBox>(font3.get(), str, 400.0f, 200.0f);
 	textBox3->SetHorizontalAlignment(AL_right);
 	textBox3->setPosition(glm::vec3(0, -400, 0));
 	textBox3->SetColor(glm::vec4(1, 0, 1, 1));

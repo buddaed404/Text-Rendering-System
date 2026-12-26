@@ -26,7 +26,7 @@ TextBox::TextBox(Font *const inFont, const std::string str, const float width, c
 
         _init();
 
-        program = wolf::ProgramManager::CreateProgram("data/textBox.vsh", "data/textBox.fsh");
+        program.reset(wolf::ProgramManager::CreateProgram("data/textBox.vsh", "data/textBox.fsh"));
     }
 }
 
@@ -60,7 +60,7 @@ void TextBox::_init()
         newVertBuf.emplace_back(wolf::BufferManager::CreateVertexBuffer(
             newVertices[i].data(), static_cast<unsigned int>(newVertices[i].size() * sizeof(Vertex))));
 
-        std::unique_ptr<wolf::VertexDeclaration> declaration(new wolf::VertexDeclaration());
+        auto declaration = std::make_unique<wolf::VertexDeclaration>();
         declaration->Begin();
         declaration->AppendAttribute(wolf::AT_Position, 3, wolf::CT_Float);
         declaration->AppendAttribute(wolf::AT_TexCoord1, 2, wolf::CT_Float);
