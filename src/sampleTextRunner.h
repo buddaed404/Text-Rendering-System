@@ -15,7 +15,7 @@
 class SampleTextRunner: public Sample
 {
 public:
-    SampleTextRunner(wolf::App* app) : Sample(app,"Text") {}
+    explicit SampleTextRunner(wolf::App &app) : Sample(app, "Text") {}
     ~SampleTextRunner() override = default;
 
     void init() override;
@@ -25,9 +25,9 @@ public:
 private:
     void positionTextBoxes(int width, int height);
 
-    std::unique_ptr<TextTable> textTable;
-    std::unique_ptr<Font> font1;
-    std::unique_ptr<Font> font2;
-    std::unique_ptr<Font> font3;
-    std::vector<std::unique_ptr<TextBox>> textBoxes;
+    std::unique_ptr<TextTable> m_pTextTable;
+    std::unique_ptr<Font> m_pFont1;
+    std::unique_ptr<Font> m_pFont2;
+    std::unique_ptr<Font> m_pFont3;
+    std::vector<std::unique_ptr<TextBox>> m_pTextBoxes;
 };

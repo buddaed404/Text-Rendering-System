@@ -14,11 +14,11 @@ namespace detail
 /** @brief Releases a texture through its reference-counted manager. */
 struct TextureDeleter
 {
-    void operator()(wolf::Texture *texture) const
+    void operator()(wolf::Texture *pTexture) const
     {
-        if (texture)
+        if (pTexture)
         {
-            wolf::TextureManager::DestroyTexture(texture);
+            wolf::TextureManager::DestroyTexture(pTexture);
         }
     }
 };
@@ -26,11 +26,11 @@ struct TextureDeleter
 /** @brief Releases a program through its reference-counted manager. */
 struct ProgramDeleter
 {
-    void operator()(wolf::Program *program) const
+    void operator()(wolf::Program *pProgram) const
     {
-        if (program)
+        if (pProgram)
         {
-            wolf::ProgramManager::DestroyProgram(program);
+            wolf::ProgramManager::DestroyProgram(pProgram);
         }
     }
 };
@@ -38,11 +38,11 @@ struct ProgramDeleter
 /** @brief Releases a buffer through the buffer manager. */
 struct BufferDeleter
 {
-    void operator()(wolf::VertexBuffer *buffer) const
+    void operator()(wolf::VertexBuffer *pBuffer) const
     {
-        if (buffer)
+        if (pBuffer)
         {
-            wolf::BufferManager::DestroyBuffer(buffer);
+            wolf::BufferManager::DestroyBuffer(pBuffer);
         }
     }
 };

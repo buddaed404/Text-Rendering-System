@@ -7,7 +7,7 @@ namespace wolf { class App; }
 class Sample 
 {
 public:
-    Sample(wolf::App* pApp, const std::string& name) : m_name(name), m_pApp(pApp) {}
+    Sample(wolf::App &app, const std::string &name) : m_name(name), m_app(app) {}
     Sample();
     virtual ~Sample() {}
 
@@ -19,5 +19,5 @@ public:
 
 protected:
     std::string m_name;
-    wolf::App* m_pApp;
+    wolf::App &m_app;
 };

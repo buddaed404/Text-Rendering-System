@@ -12,7 +12,7 @@ public:
     /** @brief Creates the application and registers its text sample. */
     Week2() : App("TextRenderingSystem demo")
     {
-        m_sampleRunner.addSample(new SampleTextRunner(this));
+        m_sampleRunner.addSample(new SampleTextRunner(*this));
     }
 
     ~Week2()

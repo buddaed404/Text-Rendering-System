@@ -11,12 +11,12 @@
 /** @brief Selects horizontal or vertical text alignment. */
 enum alignment
 {
-    AL_left = 0,
-    AL_right,
-    AL_center,
-    AL_top,
-    AL_Vcenter,
-    AL_bottom,
+    kAlignLeft = 0,
+    kAlignRight,
+    kAlignCenter,
+    kAlignTop,
+    kAlignVCenter,
+    kAlignBottom,
 };
 
 /** @brief Stores a text-quad vertex position and atlas coordinates. */
@@ -29,37 +29,37 @@ struct Vertex
 class TextBox
 {
 public:
-    TextBox(Font *const, std::string const, float const, float const);
+    TextBox(Font &font, std::string const, float const, float const);
 
     void update();
     void render(const glm::mat4 &viewMatrix, const glm::mat4 &projMatrix);
 
     void setPosition(const glm::vec3 &pos);
-    void SetHorizontalAlignment(alignment);
-    void SetVerticalAlignment(alignment);
-    void SetText(std::string);
-    void SetColor(glm::vec4);
+    void setHorizontalAlignment(alignment);
+    void setVerticalAlignment(alignment);
+    void setText(std::string);
+    void setColor(glm::vec4);
 
-    void _ConstructQuads(std::vector<std::vector<Vertex>> &, int) const;
-    void _init();
-    int _CountPages() const;
-    int _CalcLineLength(std::string const, int) const;
-    int _CalcNumOfLines(std::string const) const;
+    void constructQuads(std::vector<std::vector<Vertex>> &, int) const;
+    void init();
+    int countPages() const;
+    int calcLineLength(std::string const, int) const;
+    int calcNumOfLines(std::string const) const;
 
 private:
-    Font *font;
-    std::string sentence;
-    glm::vec3 pos = glm::vec3(0.0f, 0.0f, 0.0f);
-    glm::vec4 color = glm::vec4(1, 1, 1, 1);
-    alignment hAlignment = AL_left;
-    alignment vAlignment = AL_Vcenter;
+    Font &m_font;
+    std::string m_sentence;
+    glm::vec3 m_pos = glm::vec3(0.0f, 0.0f, 0.0f);
+    glm::vec4 m_color = glm::vec4(1, 1, 1, 1);
+    alignment m_hAlignment = kAlignLeft;
+    alignment m_vAlignment = kAlignVCenter;
 
-    std::vector<std::unique_ptr<wolf::VertexBuffer, text_rendering::detail::BufferDeleter>> vertBuf;
-    std::vector<std::unique_ptr<wolf::VertexDeclaration>> dec;
-    std::unique_ptr<wolf::Program, text_rendering::detail::ProgramDeleter> program;
+    std::vector<std::unique_ptr<wolf::VertexBuffer, text_rendering::detail::BufferDeleter>> m_pVertBuf;
+    std::vector<std::unique_ptr<wolf::VertexDeclaration>> m_pDec;
+    std::unique_ptr<wolf::Program, text_rendering::detail::ProgramDeleter> m_pProgram;
 
-    int pagecount = 0;
-    std::vector<int> pageCharCount;
-    bool dirty = false;
-    float textBoxWidth, textBoxHeight;
+    int m_pageCount = 0;
+    std::vector<int> m_pageCharCount;
+    bool m_dirty = false;
+    float m_textBoxWidth, m_textBoxHeight;
 };
