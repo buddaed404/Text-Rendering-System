@@ -297,6 +297,9 @@ void TextBox::update()
  */
 void TextBox::render(const glm::mat4 &viewMatrix, const glm::mat4 &projMatrix)
 {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     glm::mat4 worldMatrix = glm::scale(glm::vec3(1, 1, 1));
     worldMatrix = glm::translate(pos) * worldMatrix;
 

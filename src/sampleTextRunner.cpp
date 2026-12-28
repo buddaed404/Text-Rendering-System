@@ -1,5 +1,68 @@
 #include "sampleTextRunner.h"
 
+namespace
+{
+constexpr char kTextDataPath[] = "data/text.dat";
+constexpr char kEnglishLanguage[] = "English";
+constexpr char kFrenchLanguage[] = "French";
+
+constexpr char kFont50TexturePath[] = "data/Aerialsize50_0.png";
+constexpr char kFont50MetadataPath[] = "data/Aerialsize50.fnt";
+constexpr char kFont32TexturePath[] = "data/AerialSize32_0.png";
+constexpr char kFont32MetadataPath[] = "data/AerialSize32.fnt";
+constexpr char kFont24TexturePath[] = "data/AerialSize24_0.png";
+constexpr char kFont24MetadataPath[] = "data/AerialSize24.fnt";
+
+constexpr float kLocalizationBoxWidth = 520.0f;
+constexpr float kLocalizationBoxHeight = 34.0f;
+constexpr float kAlignmentBoxWidth = 360.0f;
+constexpr float kAlignmentBoxHeight = 96.0f;
+constexpr float kAlignmentColumnGap = 24.0f;
+constexpr int kAlignmentColumnCount = 3;
+constexpr float kFont24BoxWidth = 240.0f;
+constexpr float kFont32BoxWidth = 240.0f;
+constexpr float kFont50BoxWidth = 300.0f;
+constexpr float kFont24BoxHeight = 55.0f;
+constexpr float kFont32BoxHeight = 60.0f;
+constexpr float kFont50BoxHeight = 70.0f;
+constexpr float kParagraphBoxWidth = 560.0f;
+constexpr float kParagraphBoxHeight = 112.0f;
+
+constexpr float kEdgeMargin = 32.0f;
+constexpr float kLocalizationTopOffset = 48.0f;
+constexpr float kLocalizationRowGap = 38.0f;
+constexpr float kAlignmentTopOffset = 285.0f;
+constexpr float kAlignmentRowGap = 120.0f;
+constexpr float kSizeRowBottomOffset = 250.0f;
+constexpr float kParagraphLeftOffset = 280.0f;
+constexpr float kParagraphBottomOffset = 95.0f;
+
+constexpr float kProjectionNear = 0.1f;
+constexpr float kProjectionFar = 1000.0f;
+constexpr float kClearRed = 0.08f;
+constexpr float kClearGreen = 0.09f;
+constexpr float kClearBlue = 0.11f;
+constexpr float kClearAlpha = 1.0f;
+
+enum TextBoxIndex
+{
+	kEnglishGreeting,
+	kFrenchGreeting,
+	kEnglishCourseName,
+	kFrenchCourseName,
+	kLeftAligned,
+	kHorizontalCentered,
+	kRightAligned,
+	kTopAligned,
+	kVerticalCentered,
+	kBottomAligned,
+	kFont24,
+	kFont32,
+	kFont50,
+	kParagraph
+};
+}
+
 /** @brief Loads localized text and creates the font-rendering examples. */
 void SampleTextRunner::init()
 {
@@ -8,18 +71,18 @@ void SampleTextRunner::init()
 	font2.reset();
 	font3.reset();
 	textTable = std::make_unique<TextTable>();
-	textTable->Load("data/text.dat");
+	textTable->Load(kTextDataPath);
 
-	textTable->SetLanguage("English");
+	textTable->SetLanguage(kEnglishLanguage);
 	const std::string englishGreeting = textTable->GetString("str_greeting");
 	const std::string englishCourseName = textTable->GetString("str_course_name");
-	textTable->SetLanguage("French");
+	textTable->SetLanguage(kFrenchLanguage);
 	const std::string frenchGreeting = textTable->GetString("str_greeting");
 	const std::string frenchCourseName = textTable->GetString("str_course_name");
 
-	font1 = std::make_unique<Font>("data/Aerialsize50_0.png", "data/Aerialsize50.fnt");
-	font2 = std::make_unique<Font>("data/AerialSize32_0.png", "data/AerialSize32.fnt");
-	font3 = std::make_unique<Font>("data/AerialSize24_0.png", "data/AerialSize24.fnt");
+	font1 = std::make_unique<Font>(kFont50TexturePath, kFont50MetadataPath);
+	font2 = std::make_unique<Font>(kFont32TexturePath, kFont32MetadataPath);
+	font3 = std::make_unique<Font>(kFont24TexturePath, kFont24MetadataPath);
 
 	const glm::vec4 localizationColor(0.55f, 0.82f, 0.88f, 1.0f);
 	const glm::vec4 horizontalColor(0.88f, 0.88f, 0.84f, 1.0f);
@@ -35,25 +98,25 @@ void SampleTextRunner::init()
 		textBoxes.push_back(std::move(textBox));
 	};
 
-	addTextBox(font3.get(), "English | " + englishGreeting, 520.0f, 34.0f, localizationColor, AL_left, AL_Vcenter);
-	addTextBox(font3.get(), "French | " + frenchGreeting, 520.0f, 34.0f, localizationColor, AL_left, AL_Vcenter);
-	addTextBox(font3.get(), "English | " + englishCourseName, 520.0f, 34.0f, localizationColor, AL_left, AL_Vcenter);
-	addTextBox(font3.get(), "French | " + frenchCourseName, 520.0f, 34.0f, localizationColor, AL_left, AL_Vcenter);
+	addTextBox(font3.get(), "English | " + englishGreeting, kLocalizationBoxWidth, kLocalizationBoxHeight, localizationColor, AL_left, AL_Vcenter);
+	addTextBox(font3.get(), "French | " + frenchGreeting, kLocalizationBoxWidth, kLocalizationBoxHeight, localizationColor, AL_left, AL_Vcenter);
+	addTextBox(font3.get(), "English | " + englishCourseName, kLocalizationBoxWidth, kLocalizationBoxHeight, localizationColor, AL_left, AL_Vcenter);
+	addTextBox(font3.get(), "French | " + frenchCourseName, kLocalizationBoxWidth, kLocalizationBoxHeight, localizationColor, AL_left, AL_Vcenter);
 
-	addTextBox(font3.get(), "Left aligned text", 360.0f, 96.0f, horizontalColor, AL_left, AL_Vcenter);
-	addTextBox(font3.get(), "Horizontal centered text", 360.0f, 96.0f, horizontalColor, AL_center, AL_Vcenter);
-	addTextBox(font3.get(), "Right aligned text", 360.0f, 96.0f, horizontalColor, AL_right, AL_Vcenter);
-	addTextBox(font3.get(), "Top aligned text", 360.0f, 96.0f, verticalColor, AL_center, AL_top);
-	addTextBox(font3.get(), "Vertical center text", 360.0f, 96.0f, verticalColor, AL_center, AL_Vcenter);
-	addTextBox(font3.get(), "Bottom aligned text", 360.0f, 96.0f, verticalColor, AL_center, AL_bottom);
+	addTextBox(font3.get(), "Left aligned text", kAlignmentBoxWidth, kAlignmentBoxHeight, horizontalColor, AL_left, AL_Vcenter);
+	addTextBox(font3.get(), "Horizontal centered text", kAlignmentBoxWidth, kAlignmentBoxHeight, horizontalColor, AL_center, AL_Vcenter);
+	addTextBox(font3.get(), "Right aligned text", kAlignmentBoxWidth, kAlignmentBoxHeight, horizontalColor, AL_right, AL_Vcenter);
+	addTextBox(font3.get(), "Top aligned text", kAlignmentBoxWidth, kAlignmentBoxHeight, verticalColor, AL_center, AL_top);
+	addTextBox(font3.get(), "Vertical center text", kAlignmentBoxWidth, kAlignmentBoxHeight, verticalColor, AL_center, AL_Vcenter);
+	addTextBox(font3.get(), "Bottom aligned text", kAlignmentBoxWidth, kAlignmentBoxHeight, verticalColor, AL_center, AL_bottom);
 
-	addTextBox(font3.get(), "24 px font", 240.0f, 55.0f, paragraphColor, AL_center, AL_bottom);
-	addTextBox(font2.get(), "32 px font", 240.0f, 60.0f, paragraphColor, AL_center, AL_bottom);
-	addTextBox(font1.get(), "50 px font", 300.0f, 70.0f, paragraphColor, AL_center, AL_bottom);
+	addTextBox(font3.get(), "24 px font", kFont24BoxWidth, kFont24BoxHeight, paragraphColor, AL_center, AL_bottom);
+	addTextBox(font2.get(), "32 px font", kFont32BoxWidth, kFont32BoxHeight, paragraphColor, AL_center, AL_bottom);
+	addTextBox(font1.get(), "50 px font", kFont50BoxWidth, kFont50BoxHeight, paragraphColor, AL_center, AL_bottom);
 	addTextBox(font3.get(),
 		"Wrapped text stays within its box while each new line follows the font's line spacing. "
 		"This short paragraph shows how text flows across multiple lines.",
-		560.0f, 112.0f, paragraphColor, AL_left, AL_top);
+		kParagraphBoxWidth, kParagraphBoxHeight, paragraphColor, AL_left, AL_top);
 }
 
 /** @brief Updates each text box so pending layout changes are applied.
@@ -73,33 +136,33 @@ void SampleTextRunner::update(float dt)
  */
 void SampleTextRunner::positionTextBoxes(int width, int height)
 {
-	const float leftEdge = -width / 2.0f + 32.0f;
-	const float rightEdge = width / 2.0f - 32.0f;
-	const float localizationTop = height / 2.0f - 48.0f;
-	textBoxes[0]->setPosition(glm::vec3(leftEdge, localizationTop, 0.0f));
-	textBoxes[1]->setPosition(glm::vec3(rightEdge - 520.0f, localizationTop, 0.0f));
-	textBoxes[2]->setPosition(glm::vec3(leftEdge, localizationTop - 38.0f, 0.0f));
-	textBoxes[3]->setPosition(glm::vec3(rightEdge - 520.0f, localizationTop - 38.0f, 0.0f));
+	const float leftEdge = -width / 2.0f + kEdgeMargin;
+	const float rightEdge = width / 2.0f - kEdgeMargin;
+	const float localizationTop = height / 2.0f - kLocalizationTopOffset;
+	textBoxes[kEnglishGreeting]->setPosition(glm::vec3(leftEdge, localizationTop, 0.0f));
+	textBoxes[kFrenchGreeting]->setPosition(glm::vec3(rightEdge - kLocalizationBoxWidth, localizationTop, 0.0f));
+	textBoxes[kEnglishCourseName]->setPosition(glm::vec3(leftEdge, localizationTop - kLocalizationRowGap, 0.0f));
+	textBoxes[kFrenchCourseName]->setPosition(glm::vec3(rightEdge - kLocalizationBoxWidth, localizationTop - kLocalizationRowGap, 0.0f));
 
-	const float alignmentGridWidth = 3.0f * 360.0f + 2.0f * 24.0f;
+	const float alignmentGridWidth = kAlignmentColumnCount * kAlignmentBoxWidth + (kAlignmentColumnCount - 1) * kAlignmentColumnGap;
 	const float alignmentStart = -width / 2.0f + (width - alignmentGridWidth) / 2.0f;
-	const float alignmentTop = height / 2.0f - 285.0f;
-	for (int column = 0; column < 3; ++column)
+	const float alignmentTop = height / 2.0f - kAlignmentTopOffset;
+	for (int column = 0; column < kAlignmentColumnCount; ++column)
 	{
-		const float x = alignmentStart + column * (360.0f + 24.0f);
-		textBoxes[4 + column]->setPosition(glm::vec3(x, alignmentTop, 0.0f));
-		textBoxes[7 + column]->setPosition(glm::vec3(x, alignmentTop - 120.0f, 0.0f));
+		const float x = alignmentStart + column * (kAlignmentBoxWidth + kAlignmentColumnGap);
+		textBoxes[kLeftAligned + column]->setPosition(glm::vec3(x, alignmentTop, 0.0f));
+		textBoxes[kTopAligned + column]->setPosition(glm::vec3(x, alignmentTop - kAlignmentRowGap, 0.0f));
 	}
 
-	const float sizeRowY = -height / 2.0f + 250.0f;
-	for (int column = 0; column < 3; ++column)
+	const float sizeRowY = -height / 2.0f + kSizeRowBottomOffset;
+	for (int column = 0; column < kAlignmentColumnCount; ++column)
 	{
-		const float boxWidth = column == 2 ? 300.0f : 240.0f;
-		const float x = alignmentStart + column * (360.0f + 24.0f) + (360.0f - boxWidth) / 2.0f;
-		textBoxes[10 + column]->setPosition(glm::vec3(x, sizeRowY, 0.0f));
+		const float boxWidth = column == 2 ? kFont50BoxWidth : kFont24BoxWidth;
+		const float x = alignmentStart + column * (kAlignmentBoxWidth + kAlignmentColumnGap) + (kAlignmentBoxWidth - boxWidth) / 2.0f;
+		textBoxes[kFont24 + column]->setPosition(glm::vec3(x, sizeRowY, 0.0f));
 	}
 
-	textBoxes[13]->setPosition(glm::vec3(-280.0f, -height / 2.0f + 95.0f, 0.0f));
+	textBoxes[kParagraph]->setPosition(glm::vec3(-kParagraphLeftOffset, -height / 2.0f + kParagraphBottomOffset, 0.0f));
 }
 
 /** @brief Draws the sample's text boxes.
@@ -108,11 +171,11 @@ void SampleTextRunner::positionTextBoxes(int width, int height)
  */
 void SampleTextRunner::render(int width, int height)
 {
-	glClearColor(0.08f, 0.09f, 0.11f, 1.0f);
+	glClearColor(kClearRed, kClearGreen, kClearBlue, kClearAlpha);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	glm::mat4 viewMatrix = glm::lookAt(glm::vec3(1, 0, 1), glm::vec3(1, 0, 0), glm::vec3(0, 1, 0));
-	const glm::mat4 projMatrix = glm::ortho(-width / 2.0f, width / 2.0f, -height / 2.0f, height / 2.0f, 0.1f, 1000.0f);
+	const glm::mat4 projMatrix = glm::ortho(-width / 2.0f, width / 2.0f, -height / 2.0f, height / 2.0f, kProjectionNear, kProjectionFar);
 
 	positionTextBoxes(width, height);
 	for (const auto &textBox : textBoxes)
