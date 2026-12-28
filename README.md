@@ -1,6 +1,8 @@
 # Text Rendering System
 A system for rendering any given string to screen
 
+![Text Rendering System demo](assets/demo.jpg)
+
 uses data output from BMfont to build its internal representation
 
 Given a tab delimited file with keywords and phrases, the system will organize this info and will be able to render any phrase that is associated with a keyword
