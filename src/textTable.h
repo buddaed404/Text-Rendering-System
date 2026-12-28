@@ -16,15 +16,15 @@ class TextTable
     TextTable();
     ~TextTable();
 
-    void Load(std::string);
-    void SetLanguage(std::string);
-    std::string GetString(std::string) const;
+    void load(std::string);
+    void setLanguage(std::string);
+    std::string getString(std::string) const;
 
     private:
-    static std::map<std::string, std::string> english;
-    static std::map<std::string, std::string> french;
+    static std::map<std::string, std::string> s_english;
+    static std::map<std::string, std::string> s_french;
 
-    std::string greeting[2];
-    std::string courseName[2];
-    std::string language;
+    std::string m_greeting[2];
+    std::string m_courseName[2];
+    std::string m_language;
 };

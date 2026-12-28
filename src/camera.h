@@ -9,7 +9,7 @@
 class Camera
 {
 public:
-    Camera(wolf::App *);
+    explicit Camera(wolf::App &app);
     ~Camera();
 
     void update(float);
@@ -17,17 +17,17 @@ public:
     glm::mat4 getViewMatrix() const;
 
 private:
-    wolf::App *app;
+    wolf::App &m_app;
 
-    glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 800.0f);
-    glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
-    glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
+    glm::vec3 m_cameraPos = glm::vec3(0.0f, 0.0f, 800.0f);
+    glm::vec3 m_cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+    glm::vec3 m_cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
-    float camx = 0.0f;
-    float camz = 0.0f;
-    float yaw = -90.0f; // yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
-    float pitch = 0.0f;
-    float lastX;
-    float lastY;
-    bool firstMouse = true;
+    float m_camX = 0.0f;
+    float m_camZ = 0.0f;
+    float m_yaw = -90.0f; // yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
+    float m_pitch = 0.0f;
+    float m_lastX;
+    float m_lastY;
+    bool m_firstMouse = true;
 };

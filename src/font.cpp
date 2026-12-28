@@ -3,12 +3,12 @@
 #include <fstream>
 
 /** @brief Loads font atlas textures and glyph metrics from BMFont files.
- *  @param[in] png Path pattern for the font atlas image pages.
+ *  @param[in] pngPath Path pattern for the font atlas image pages.
  *  @param[in] fnt Path to the BMFont descriptor.
  */
-Font::Font(std::string const png, std::string const fnt)
+Font::Font(std::string const pngPath, std::string const fnt)
 {
-    PNG = png;
+    m_pngPath = pngPath;
     init(fnt);
 }
 
@@ -17,7 +17,7 @@ Font::Font(std::string const png, std::string const fnt)
  */
 int Font::getSize() const
 {
-    return size;
+    return m_size;
 }
 
 /** @brief Returns the line spacing from the BMFont descriptor.
@@ -25,7 +25,7 @@ int Font::getSize() const
  */
 int Font::getLineHeight() const
 {
-    return lineHeight;
+    return m_lineHeight;
 }
 /** @brief Returns the atlas texture for a font page.
  *  @param[in] page Atlas page index.
@@ -33,7 +33,7 @@ int Font::getLineHeight() const
  */
 const wolf::Texture *Font::getTexture(int page) const
 {
-    return tex.at(page).get();
+    return m_pTextures.at(page).get();
 }
 
 /** @brief Loads atlas pages and per-character metrics from a descriptor.
@@ -52,7 +52,7 @@ void Font::init(std::string file)
         {
             line = file.substr(file.find(line) + line.length(), 3);
             line.erase(std::remove(line.begin(), line.end(), ' '), line.end()); // trim white spaces
-            lineHeight = std::stoi(line);
+            m_lineHeight = std::stoi(line);
         }
 
         line = "pages=";
@@ -61,7 +61,7 @@ void Font::init(std::string file)
         {
             line = file.substr(file.find(line) + line.length(), 2);
             line.erase(std::remove(line.begin(), line.end(), ' '), line.end()); // trim white spaces
-            pages = std::stoi(line);
+            m_pageCount = std::stoi(line);
         }
 
         line = "size=";
@@ -70,15 +70,15 @@ void Font::init(std::string file)
         {
             line = file.substr(file.find(line) + line.length(), 3);
             line.erase(std::remove(line.begin(), line.end(), ' '), line.end()); // trim white spaces
-            size = std::stoi(line);
+            m_size = std::stoi(line);
         }
     }
 
-    tex.reserve(pages);
-    for (int i = 0; i < pages; i++)
+    m_pTextures.reserve(m_pageCount);
+    for (int i = 0; i < m_pageCount; i++)
     {
-        PNG[PNG.length() - 5] = '0' + i;
-        tex.emplace_back(wolf::TextureManager::CreateTexture(PNG));
+        m_pngPath[m_pngPath.length() - 5] = '0' + i;
+        m_pTextures.emplace_back(wolf::TextureManager::CreateTexture(m_pngPath));
     }
 
     while (getline(readFile, file))
@@ -129,9 +129,9 @@ void Font::init(std::string file)
         temp.erase(std::remove(temp.begin(), temp.end(), ' '), temp.end());
         int page = std::stoi(temp);
 
-        s_font font = {tex[page].get(), x, y, width, height, xoffset, yoffset, xadvance, page};
+        FontGlyph fontGlyph = {m_pTextures[page].get(), x, y, width, height, xoffset, yoffset, xadvance, page};
 
-        characters.insert(std::pair<char, s_font>(ID, font));
+        m_characters.insert(std::pair<char, FontGlyph>(ID, fontGlyph));
     }
     readFile.close();
 }
@@ -140,7 +140,7 @@ void Font::init(std::string file)
  *  @param[in] character Character whose glyph metrics are requested.
  *  @return Atlas coordinates, offsets, advance, and page for the glyph.
  */
-s_font Font::getChar(char const character) const
+FontGlyph Font::getChar(char const character) const
 {
-    return characters.find(character)->second;
+    return m_characters.find(character)->second;
 }

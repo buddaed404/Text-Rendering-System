@@ -5,40 +5,40 @@
 using BufferHandle = std::unique_ptr<wolf::VertexBuffer, text_rendering::detail::BufferDeleter>;
 
 /** @brief Creates a text box using the supplied font and dimensions.
- *  @param[in] inFont Font metrics and atlas used to render the text.
+ *  @param[in] font Font metrics and atlas used to render the text.
  *  @param[in] str Initial text to lay out.
  *  @param[in] width Text box width in pixels.
  *  @param[in] height Text box height in pixels.
  */
-TextBox::TextBox(Font *const inFont, const std::string str, const float width, const float height)
+TextBox::TextBox(Font &font, const std::string str, const float width, const float height)
+    : m_font(font)
 {
     // Only init if not already done
-    if (!program)
+    if (!m_pProgram)
     {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glEnable(GL_DEPTH_TEST);
         glDepthFunc(GL_LEQUAL);
 
-        sentence = str;
-        font = inFont;
-        textBoxWidth = width;
-        textBoxHeight = height;
+        m_sentence = str;
+        m_textBoxWidth = width;
+        m_textBoxHeight = height;
 
-        _init();
+        init();
 
-        program.reset(wolf::ProgramManager::CreateProgram("data/textBox.vsh", "data/textBox.fsh"));
+        m_pProgram.reset(wolf::ProgramManager::CreateProgram("data/textBox.vsh", "data/textBox.fsh"));
     }
 }
 
 /** @brief Rebuilds glyph geometry and GPU buffers for the current text. */
-void TextBox::_init()
+void TextBox::init()
 {
-    const int newPageCount = _CountPages();
+    const int newPageCount = countPages();
     std::vector<int> newPageCharCount(newPageCount, 0);
 
-    for (char character : sentence)
+    for (char character : m_sentence)
     {
-        int page = font->getChar(character).page % newPageCount;
+        int page = m_font.getChar(character).page % newPageCount;
         newPageCharCount[page]++;
     }
 
@@ -48,7 +48,7 @@ void TextBox::_init()
         newVertices[i].resize(6 * newPageCharCount[i]);
     }
 
-    _ConstructQuads(newVertices, newPageCount);
+    constructQuads(newVertices, newPageCount);
 
     std::vector<BufferHandle> newVertBuf;
     std::vector<std::unique_ptr<wolf::VertexDeclaration>> newDec;
@@ -69,39 +69,39 @@ void TextBox::_init()
         newDec.push_back(std::move(declaration));
     }
 
-    dec = std::move(newDec);
-    vertBuf = std::move(newVertBuf);
-    pageCharCount = std::move(newPageCharCount);
-    pagecount = newPageCount;
+    m_pDec = std::move(newDec);
+    m_pVertBuf = std::move(newVertBuf);
+    m_pageCharCount = std::move(newPageCharCount);
+    m_pageCount = newPageCount;
 }
 
 /** @brief Sets horizontal alignment and marks the layout for rebuilding.
- *  @param[in] inAlign Horizontal alignment to use.
+ *  @param[in] alignment Horizontal alignment to use.
  */
-void TextBox::SetHorizontalAlignment(alignment inAlign)
+void TextBox::setHorizontalAlignment(alignment alignment)
 {
-    hAlignment = inAlign;
-    dirty = true;
+    m_hAlignment = alignment;
+    m_dirty = true;
 }
 
 /** @brief Sets vertical alignment and marks the layout for rebuilding.
- *  @param[in] inAlign Vertical alignment to use.
+ *  @param[in] alignment Vertical alignment to use.
  */
-void TextBox::SetVerticalAlignment(alignment inAlign)
+void TextBox::setVerticalAlignment(alignment alignment)
 {
-    vAlignment = inAlign;
-    dirty = true;
+    m_vAlignment = alignment;
+    m_dirty = true;
 }
 
 /** @brief Counts the distinct atlas pages used by the current text. */
-int TextBox::_CountPages() const
+int TextBox::countPages() const
 {
     std::string pages = "";
     int count = 0;
 
-    for (int i = 0; i < sentence.length(); i++)
+    for (int i = 0; i < m_sentence.length(); i++)
     {
-        std::string temp = std::to_string(font->getChar(sentence[i]).page);
+        std::string temp = std::to_string(m_font.getChar(m_sentence[i]).page);
         if (pages.find(temp) == std::string::npos)
         {
             count++;
@@ -113,19 +113,19 @@ int TextBox::_CountPages() const
 }
 
 /** @brief Sets the text box's world-space position.
- *  @param[in] inPos Position to apply.
+ *  @param[in] pos Position to apply.
  */
-void TextBox::setPosition(const glm::vec3 &inPos)
+void TextBox::setPosition(const glm::vec3 &pos)
 {
-    pos = inPos;
+    m_pos = pos;
 }
 
 /** @brief Sets the tint color applied while rendering the text.
- *  @param[in] inColor RGBA color multiplier.
+ *  @param[in] color RGBA color multiplier.
  */
-void TextBox::SetColor(glm::vec4 inColor)
+void TextBox::setColor(glm::vec4 color)
 {
-    color = inColor;
+    m_color = color;
 }
 
 /** @brief Measures the text from a starting character up to the box width.
@@ -133,17 +133,17 @@ void TextBox::SetColor(glm::vec4 inColor)
  *  @param[in] i Index of the first character to measure.
  *  @return Measured line length in pixels.
  */
-int TextBox::_CalcLineLength(std::string const sentence, int i) const
+int TextBox::calcLineLength(std::string const sentence, int i) const
 {
     int cursorX = 0;
 
     for (i; i < sentence.length(); i++)
     {
-        if (cursorX + font->getChar(sentence[i]).xadvance > textBoxWidth)
+        if (cursorX + m_font.getChar(sentence[i]).xadvance > m_textBoxWidth)
         {
             return cursorX;
         }
-        cursorX += font->getChar(sentence[i]).xadvance;
+        cursorX += m_font.getChar(sentence[i]).xadvance;
     }
 
     return cursorX;
@@ -153,19 +153,19 @@ int TextBox::_CalcLineLength(std::string const sentence, int i) const
  *  @param[in] sentence Text to measure.
  *  @return Number of line breaks required by the current width.
  */
-int TextBox::_CalcNumOfLines(std::string const sentence) const
+int TextBox::calcNumOfLines(std::string const sentence) const
 {
     int lines = 0;
     float cursorX = 0;
 
     for (int i = 0; i < sentence.length(); i++)
     {
-        if (cursorX + font->getChar(sentence[i]).xadvance > textBoxWidth)
+        if (cursorX + m_font.getChar(sentence[i]).xadvance > m_textBoxWidth)
         {
             lines++;
             cursorX = 0;
         }
-        cursorX += font->getChar(sentence[i]).xadvance;
+        cursorX += m_font.getChar(sentence[i]).xadvance;
     }
 
     return lines;
@@ -174,90 +174,90 @@ int TextBox::_CalcNumOfLines(std::string const sentence) const
 /** @brief Replaces the text and marks the layout dirty when it changes.
  *  @param[in] line New text to display.
  */
-void TextBox::SetText(std::string line)
+void TextBox::setText(std::string line)
 {
-    if (sentence != line)
+    if (m_sentence != line)
     {
-        dirty = true;
-        sentence = line;
+        m_dirty = true;
+        m_sentence = line;
     }
 }
 
 /** @brief Writes positioned glyph quads into the per-page vertex arrays. */
-void TextBox::_ConstructQuads(std::vector<std::vector<Vertex>> &vertices, int pageCount) const
+void TextBox::constructQuads(std::vector<std::vector<Vertex>> &vertices, int pageCount) const
 {
     int lineLength;
     float cursorX;
     float cursorY;
-    float lineHeight = font->getLineHeight();
+    float lineHeight = m_font.getLineHeight();
 
     std::vector<int> pindex(pageCount, 0);
     Vertex *vArray;
 
     // left horizontal alignment
-    if (hAlignment == AL_left)
+    if (m_hAlignment == kAlignLeft)
     {
         cursorX = 0;
     }
     // right horizontal alignment
-    else if (hAlignment == AL_right)
+    else if (m_hAlignment == kAlignRight)
     {
-        lineLength = _CalcLineLength(sentence, 0);
-        cursorX = textBoxWidth - lineLength;
+        lineLength = calcLineLength(m_sentence, 0);
+        cursorX = m_textBoxWidth - lineLength;
     }
     // centered horizontal alignment
     else
     {
-        lineLength = _CalcLineLength(sentence, 0);
-        cursorX = textBoxWidth / 2 - lineLength / 2;
+        lineLength = calcLineLength(m_sentence, 0);
+        cursorX = m_textBoxWidth / 2 - lineLength / 2;
     }
 
     // top down vertical alignment
-    if (vAlignment == AL_top)
+    if (m_vAlignment == kAlignTop)
     {
-        cursorY = textBoxHeight - font->getSize();
+        cursorY = m_textBoxHeight - m_font.getSize();
     }
     // centered vertical alignment
-    else if (vAlignment == AL_Vcenter)
+    else if (m_vAlignment == kAlignVCenter)
     {
-        cursorY = (textBoxHeight - (_CalcNumOfLines(sentence) - lineHeight)) / 2;
+        cursorY = (m_textBoxHeight - (calcNumOfLines(m_sentence) - lineHeight)) / 2;
     }
     // bottom down vertical alignment
-    else if (vAlignment == AL_bottom)
+    else if (m_vAlignment == kAlignBottom)
     {
-        cursorY = _CalcNumOfLines(sentence) * lineHeight;
+        cursorY = calcNumOfLines(m_sentence) * lineHeight;
     }
 
     // position quads vertices
-    for (int i = 0; i < sentence.length(); i++)
+    for (int i = 0; i < m_sentence.length(); i++)
     {
-        float u = static_cast<float>(font->getChar(sentence[i]).x);
-        float v = static_cast<float>(font->getChar(sentence[i]).y);
-        float width = static_cast<float>(font->getChar(sentence[i]).width);
-        float height = static_cast<float>(font->getChar(sentence[i]).height);
-        float xoffset = static_cast<float>(font->getChar(sentence[i]).xoffset);
+        float u = static_cast<float>(m_font.getChar(m_sentence[i]).x);
+        float v = static_cast<float>(m_font.getChar(m_sentence[i]).y);
+        float width = static_cast<float>(m_font.getChar(m_sentence[i]).width);
+        float height = static_cast<float>(m_font.getChar(m_sentence[i]).height);
+        float xoffset = static_cast<float>(m_font.getChar(m_sentence[i]).xoffset);
         float yoffset = 0;
-        int page = font->getChar(sentence[i]).page % pageCount;
+        int page = m_font.getChar(m_sentence[i]).page % pageCount;
 
         // adjust height specifically for problematic letters
-        if (sentence[i] == 'g' || sentence[i] == 'j' || sentence[i] == 'p' || sentence[i] == 'q' || sentence[i] == 'y')
+        if (m_sentence[i] == 'g' || m_sentence[i] == 'j' || m_sentence[i] == 'p' || m_sentence[i] == 'q' || m_sentence[i] == 'y')
         {
-            yoffset = static_cast<float>(-font->getChar(sentence[i]).yoffset / 2);
+            yoffset = static_cast<float>(-m_font.getChar(m_sentence[i]).yoffset / 2);
         }
 
-        if (cursorX + font->getChar(sentence[i]).xadvance > textBoxWidth)
+        if (cursorX + m_font.getChar(m_sentence[i]).xadvance > m_textBoxWidth)
         {
-            switch (hAlignment)
+            switch (m_hAlignment)
             {
-            case 1:
-                lineLength = _CalcLineLength(sentence, i);
-                cursorX = textBoxWidth - lineLength;
+            case kAlignRight:
+                lineLength = calcLineLength(m_sentence, i);
+                cursorX = m_textBoxWidth - lineLength;
                 cursorY -= lineHeight;
                 break;
 
-            case 2:
-                lineLength = _CalcLineLength(sentence, i);
-                cursorX = textBoxWidth / 2 - lineLength / 2;
+            case kAlignCenter:
+                lineLength = calcLineLength(m_sentence, i);
+                cursorX = m_textBoxWidth / 2 - lineLength / 2;
                 cursorY -= lineHeight;
                 break;
 
@@ -276,7 +276,7 @@ void TextBox::_ConstructQuads(std::vector<std::vector<Vertex>> &vertices, int pa
         vArray[pindex[page]++] = {cursorX + width + xoffset, cursorY + yoffset, 0, (u + width) / 255, (v + height) / 255}; // bottom right
         vArray[pindex[page]++] = {cursorX + xoffset, cursorY + yoffset, 0, u / 255, (v + height) / 255};                   // bottom left
 
-        cursorX += font->getChar(sentence[i]).xadvance;
+        cursorX += m_font.getChar(m_sentence[i]).xadvance;
     }
 
 }
@@ -284,10 +284,10 @@ void TextBox::_ConstructQuads(std::vector<std::vector<Vertex>> &vertices, int pa
 /** @brief Rebuilds text geometry when a setter has invalidated the layout. */
 void TextBox::update()
 {
-    if (dirty)
+    if (m_dirty)
     {
-        _init();
-        dirty = false;
+        init();
+        m_dirty = false;
     }
 }
 
@@ -301,31 +301,31 @@ void TextBox::render(const glm::mat4 &viewMatrix, const glm::mat4 &projMatrix)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     glm::mat4 worldMatrix = glm::scale(glm::vec3(1, 1, 1));
-    worldMatrix = glm::translate(pos) * worldMatrix;
+    worldMatrix = glm::translate(m_pos) * worldMatrix;
 
     // Bind Uniforms
-    program->SetUniform("projection", projMatrix);
-    program->SetUniform("view", viewMatrix);
-    program->SetUniform("world", worldMatrix);
-    program->SetUniform("color", color);
-    program->SetUniform("texture1", 0);
+    m_pProgram->SetUniform("projection", projMatrix);
+    m_pProgram->SetUniform("view", viewMatrix);
+    m_pProgram->SetUniform("world", worldMatrix);
+    m_pProgram->SetUniform("color", m_color);
+    m_pProgram->SetUniform("texture1", 0);
 
     //  Use shader program.
-    program->Bind();
+    m_pProgram->Bind();
 
-    for (int i = 0; i < pagecount; i++)
+    for (int i = 0; i < m_pageCount; i++)
     {
-        if (pagecount < 2)
+        if (m_pageCount < 2)
         {
-            int page = font->getChar(sentence[0]).page;
-            font->getTexture(page)->Bind();
+            int page = m_font.getChar(m_sentence[0]).page;
+            m_font.getTexture(page)->Bind();
         }
         else
         {
-            font->getTexture(i)->Bind();
+            m_font.getTexture(i)->Bind();
         }
 
-        dec[i]->Bind();
-        glDrawArrays(GL_TRIANGLES, 0, 6 * pageCharCount[i]);
+        m_pDec[i]->Bind();
+        glDrawArrays(GL_TRIANGLES, 0, 6 * m_pageCharCount[i]);
     }
 }
