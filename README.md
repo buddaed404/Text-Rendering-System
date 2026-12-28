@@ -1,7 +1,7 @@
 # Text Rendering System
 A system for rendering any given string to screen
 
-![Text Rendering System demo](assets/demo.jpg)
+![Text Rendering System demo](assets/demo.png)
 
 uses data output from BMfont to build its internal representation
 
