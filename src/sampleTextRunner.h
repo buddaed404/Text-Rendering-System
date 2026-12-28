@@ -7,6 +7,7 @@
 #include "font.h"
 #include "textTable.h"
 #include "textBox.h"
+#include "resourceDeleters.h"
 #include "../samplefw/Sample.h"
 #include <memory>
 #include <vector>
@@ -24,10 +25,14 @@ public:
 
 private:
     void positionTextBoxes(int width, int height);
+    void drawTextBoxOutline(const TextBox &textBox, const glm::mat4 &viewMatrix, const glm::mat4 &projMatrix);
 
     std::unique_ptr<TextTable> m_pTextTable;
     std::unique_ptr<Font> m_pFont1;
     std::unique_ptr<Font> m_pFont2;
     std::unique_ptr<Font> m_pFont3;
     std::vector<std::unique_ptr<TextBox>> m_pTextBoxes;
+    std::unique_ptr<wolf::Program, text_rendering::detail::ProgramDeleter> m_pOutlineProgram;
+    std::unique_ptr<wolf::VertexBuffer, text_rendering::detail::BufferDeleter> m_pOutlineBuffer;
+    std::unique_ptr<wolf::VertexDeclaration> m_pOutlineDeclaration;
 };

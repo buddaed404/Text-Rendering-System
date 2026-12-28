@@ -7,6 +7,7 @@
 #include "resourceDeleters.h"
 #include <vector>
 #include <memory>
+#include <utility>
 
 /** @brief Selects horizontal or vertical text alignment. */
 enum alignment
@@ -40,6 +41,10 @@ public:
     void setText(std::string);
     void setColor(glm::vec4);
 
+    const glm::vec3 &getPosition() const { return m_pos; }
+    float getWidth() const { return m_textBoxWidth; }
+    float getHeight() const { return m_textBoxHeight; }
+
     void constructQuads(std::vector<std::vector<Vertex>> &, int) const;
     void init();
     int countPages() const;
@@ -47,6 +52,8 @@ public:
     int calcNumOfLines(std::string const) const;
 
 private:
+    std::vector<std::pair<int, int>> calcLineRanges(std::string const &) const;
+
     Font &m_font;
     std::string m_sentence;
     glm::vec3 m_pos = glm::vec3(0.0f, 0.0f, 0.0f);
