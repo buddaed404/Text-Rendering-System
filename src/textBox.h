@@ -1,6 +1,14 @@
+/**
+ * @file
+ * @brief Declares text layout settings and the bitmap-text rendering box.
+ */
 #pragma once
 #include "font.h"
+#include "resourceDeleters.h"
+#include <vector>
+#include <memory>
 
+/** @brief Selects horizontal or vertical text alignment. */
 enum alignment
 {
     AL_left = 0,
@@ -11,16 +19,17 @@ enum alignment
     AL_bottom,
 };
 
+/** @brief Stores a text-quad vertex position and atlas coordinates. */
 struct Vertex
 {
     float x, y, z, u, v;
 };
 
+/** @brief Builds and renders glyph quads within a fixed-size text area. */
 class TextBox
 {
 public:
     TextBox(Font *const, std::string const, float const, float const);
-    ~TextBox();
 
     void update();
     void render(const glm::mat4 &viewMatrix, const glm::mat4 &projMatrix);
@@ -31,9 +40,9 @@ public:
     void SetText(std::string);
     void SetColor(glm::vec4);
 
-    void _ConstructQuads() const;
+    void _ConstructQuads(std::vector<std::vector<Vertex>> &, int) const;
     void _init();
-    void _CountPages();
+    int _CountPages() const;
     int _CalcLineLength(std::string const, int) const;
     int _CalcNumOfLines(std::string const) const;
 
@@ -42,17 +51,15 @@ private:
     std::string sentence;
     glm::vec3 pos = glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec4 color = glm::vec4(1, 1, 1, 1);
-    Vertex **vertices;
     alignment hAlignment = AL_left;
     alignment vAlignment = AL_Vcenter;
 
-    wolf::VertexBuffer **vertBuf = 0;
-    wolf::VertexDeclaration **dec;
-    wolf::Program *program = 0;
-    wolf::Texture **tex;
+    std::vector<std::unique_ptr<wolf::VertexBuffer, text_rendering::detail::BufferDeleter>> vertBuf;
+    std::vector<std::unique_ptr<wolf::VertexDeclaration>> dec;
+    std::unique_ptr<wolf::Program, text_rendering::detail::ProgramDeleter> program;
 
-    int pagecount;
-    int *pageCharCount;
+    int pagecount = 0;
+    std::vector<int> pageCharCount;
     bool dirty = false;
     float textBoxWidth, textBoxHeight;
 };

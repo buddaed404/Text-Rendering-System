@@ -55,6 +55,7 @@ void TextureManager::DestroyTexture(Texture* pTex)
 			if( iter->second->m_refCount == 0 )
 			{
 				delete iter->second->m_pTex;
+				delete iter->second;
 				m_textures.erase(iter);
 			}
 			return;

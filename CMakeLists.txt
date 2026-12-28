@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.0.0)
+cmake_minimum_required(VERSION 3.1.0)
 project(sample VERSION 0.1.0)
 
 set(OpenGL_GL_PREFERENCE "GLVND")
@@ -100,6 +100,8 @@ add_executable(sample
     ${SOURCE_FILES}
     ${HEADER_FILES}
     )
+
+target_compile_features(sample PRIVATE cxx_std_14)
 
 target_link_libraries(sample assimp glfw glew ${OPENGL_LIBRARIES} ${GLFW_LIBRARIES})
 

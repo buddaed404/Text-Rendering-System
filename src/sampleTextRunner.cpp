@@ -1,45 +1,43 @@
 #include "sampleTextRunner.h"
 
-SampleTextRunner::~SampleTextRunner()
-{
-	printf("Destroying Text Sample\n");
-	delete textTable;
-	delete font1;
-	delete font2;
-	delete font3;
-	delete textBox1;
-	delete textBox2;
-	delete textBox3;
-}
-
+/** @brief Loads localized text and creates the font-rendering examples. */
 void SampleTextRunner::init()
 {
-	textTable = new TextTable();
+	textBox1.reset();
+	textBox2.reset();
+	textBox3.reset();
+	font1.reset();
+	font2.reset();
+	font3.reset();
+	textTable = std::make_unique<TextTable>();
 	textTable->Load("data/text.dat");
 	textTable->SetLanguage("English");
 	std::string str = textTable->GetString("str_course_name");
 
-	font1 = new Font("data/Aerialsize50_0.png", "data/Aerialsize50.fnt");
-	textBox1 = new TextBox(font1, str, 400.0f, 200.0f);
+	font1 = std::make_unique<Font>("data/Aerialsize50_0.png", "data/Aerialsize50.fnt");
+	textBox1 = std::make_unique<TextBox>(font1.get(), str, 400.0f, 200.0f);
 	textBox1->SetColor(glm::vec4(1, 0, 0, 1));
 	textBox1->SetHorizontalAlignment(AL_center);
 	textBox1->SetText("horizontal  centered text");
 
-	font2 = new Font("data/AerialSize32_0.png", "data/AerialSize32.fnt");
-	textBox2 = new TextBox(font2, str, 400.0f, 200.0f);
+	font2 = std::make_unique<Font>("data/AerialSize32_0.png", "data/AerialSize32.fnt");
+	textBox2 = std::make_unique<TextBox>(font2.get(), str, 400.0f, 200.0f);
 	textBox2->setPosition(glm::vec3(0, -200, 0));
 	textBox2->SetVerticalAlignment(AL_bottom);
 	textBox2->SetColor(glm::vec4(0, 1, 0, 1));
 	textBox2->SetText("bottom to top vertical alignment");
 
-	font3 = new Font("data/AerialSize24_0.png", "data/AerialSize24.fnt");
-	textBox3 = new TextBox(font3, str, 400.0f, 200.0f);
+	font3 = std::make_unique<Font>("data/AerialSize24_0.png", "data/AerialSize24.fnt");
+	textBox3 = std::make_unique<TextBox>(font3.get(), str, 400.0f, 200.0f);
 	textBox3->SetHorizontalAlignment(AL_right);
 	textBox3->setPosition(glm::vec3(0, -400, 0));
 	textBox3->SetColor(glm::vec4(1, 0, 1, 1));
 	textBox3->SetText("right aligned text");
 }
 
+/** @brief Updates each text box so pending layout changes are applied.
+ *  @param[in] dt Elapsed time in seconds since the previous frame.
+ */
 void SampleTextRunner::update(float dt)
 {
 	textBox1->update();
@@ -47,6 +45,10 @@ void SampleTextRunner::update(float dt)
 	textBox3->update();
 }
 
+/** @brief Draws the sample's text boxes.
+ *  @param[in] width Current framebuffer width in pixels.
+ *  @param[in] height Current framebuffer height in pixels.
+ */
 void SampleTextRunner::render(int width, int height)
 {
 	glClearColor(0.0f, 0.0f, 0.0f, 1.0);

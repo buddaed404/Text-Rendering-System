@@ -50,6 +50,7 @@ void ProgramManager::DestroyProgram(Program* pProg)
 			if( iter->second->m_iRefCount == 0 )
 			{
 				delete iter->second->m_pProg;
+				delete iter->second;
 				m_programs.erase(iter);
 			}
 			return;
