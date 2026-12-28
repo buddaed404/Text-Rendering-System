@@ -12,9 +12,11 @@ constexpr char kFont32TexturePath[] = "data/AerialSize32_0.png";
 constexpr char kFont32MetadataPath[] = "data/AerialSize32.fnt";
 constexpr char kFont24TexturePath[] = "data/AerialSize24_0.png";
 constexpr char kFont24MetadataPath[] = "data/AerialSize24.fnt";
+constexpr char kOutlineVertexShaderPath[] = "data/textBoxBorder.vsh";
+constexpr char kOutlineFragmentShaderPath[] = "data/textBoxBorder.fsh";
 
 constexpr float kLocalizationBoxWidth = 520.0f;
-constexpr float kLocalizationBoxHeight = 34.0f;
+constexpr float kLocalizationBoxHeight = 40.0f;
 constexpr float kAlignmentBoxWidth = 360.0f;
 constexpr float kAlignmentBoxHeight = 96.0f;
 constexpr float kAlignmentColumnGap = 24.0f;
@@ -30,12 +32,12 @@ constexpr float kParagraphBoxHeight = 112.0f;
 
 constexpr float kEdgeMargin = 32.0f;
 constexpr float kLocalizationTopOffset = 48.0f;
-constexpr float kLocalizationRowGap = 38.0f;
+constexpr float kLocalizationRowGap = 48.0f;
 constexpr float kAlignmentTopOffset = 285.0f;
 constexpr float kAlignmentRowGap = 120.0f;
-constexpr float kSizeRowBottomOffset = 250.0f;
+constexpr float kSizeRowGap = 30.0f;
 constexpr float kParagraphLeftOffset = 280.0f;
-constexpr float kParagraphBottomOffset = 95.0f;
+constexpr float kParagraphGap = 28.0f;
 
 constexpr float kProjectionNear = 0.1f;
 constexpr float kProjectionFar = 1000.0f;
@@ -43,6 +45,7 @@ constexpr float kClearRed = 0.08f;
 constexpr float kClearGreen = 0.09f;
 constexpr float kClearBlue = 0.11f;
 constexpr float kClearAlpha = 1.0f;
+const glm::vec4 kOutlineColor(0.32f, 0.36f, 0.44f, 1.0f);
 
 enum TextBoxIndex
 {
@@ -83,6 +86,15 @@ void SampleTextRunner::init()
 	m_pFont1 = std::make_unique<Font>(kFont50TexturePath, kFont50MetadataPath);
 	m_pFont2 = std::make_unique<Font>(kFont32TexturePath, kFont32MetadataPath);
 	m_pFont3 = std::make_unique<Font>(kFont24TexturePath, kFont24MetadataPath);
+	m_pOutlineProgram.reset(wolf::ProgramManager::CreateProgram(kOutlineVertexShaderPath, kOutlineFragmentShaderPath));
+
+	const float outlineVertices[12] = {};
+	m_pOutlineBuffer.reset(wolf::BufferManager::CreateVertexBuffer(outlineVertices, sizeof(outlineVertices)));
+	m_pOutlineDeclaration = std::make_unique<wolf::VertexDeclaration>();
+	m_pOutlineDeclaration->Begin();
+	m_pOutlineDeclaration->AppendAttribute(wolf::AT_Position, 3, wolf::CT_Float);
+	m_pOutlineDeclaration->SetVertexBuffer(m_pOutlineBuffer.get());
+	m_pOutlineDeclaration->End();
 
 	const glm::vec4 localizationColor(0.55f, 0.82f, 0.88f, 1.0f);
 	const glm::vec4 horizontalColor(0.88f, 0.88f, 0.84f, 1.0f);
@@ -154,7 +166,8 @@ void SampleTextRunner::positionTextBoxes(int width, int height)
 		m_pTextBoxes[kTopAligned + column]->setPosition(glm::vec3(x, alignmentTop - kAlignmentRowGap, 0.0f));
 	}
 
-	const float sizeRowY = -height / 2.0f + kSizeRowBottomOffset;
+	const float alignmentBottom = alignmentTop - kAlignmentRowGap;
+	const float sizeRowY = alignmentBottom - kSizeRowGap - kFont50BoxHeight;
 	for (int column = 0; column < kAlignmentColumnCount; ++column)
 	{
 		const float boxWidth = column == 2 ? kFont50BoxWidth : kFont24BoxWidth;
@@ -162,7 +175,31 @@ void SampleTextRunner::positionTextBoxes(int width, int height)
 		m_pTextBoxes[kFont24 + column]->setPosition(glm::vec3(x, sizeRowY, 0.0f));
 	}
 
-	m_pTextBoxes[kParagraph]->setPosition(glm::vec3(-kParagraphLeftOffset, -height / 2.0f + kParagraphBottomOffset, 0.0f));
+	const float paragraphY = sizeRowY - kParagraphGap - kParagraphBoxHeight;
+	m_pTextBoxes[kParagraph]->setPosition(glm::vec3(-kParagraphLeftOffset, paragraphY, 0.0f));
+}
+
+void SampleTextRunner::drawTextBoxOutline(const TextBox &textBox, const glm::mat4 &viewMatrix, const glm::mat4 &projMatrix)
+{
+	const glm::vec3 &pos = textBox.getPosition();
+	const float right = pos.x + textBox.getWidth();
+	const float top = pos.y + textBox.getHeight();
+	const float vertices[] = {
+		pos.x, pos.y, pos.z,
+		right, pos.y, pos.z,
+		right, top, pos.z,
+		pos.x, top, pos.z
+	};
+
+	m_pOutlineBuffer->Write(vertices, sizeof(vertices));
+	m_pOutlineProgram->SetUniform("projection", projMatrix);
+	m_pOutlineProgram->SetUniform("view", viewMatrix);
+	m_pOutlineProgram->SetUniform("world", glm::mat4(1.0f));
+	m_pOutlineProgram->SetUniform("color", kOutlineColor);
+	m_pOutlineProgram->Bind();
+	m_pOutlineDeclaration->Bind();
+	glLineWidth(1.0f);
+	glDrawArrays(GL_LINE_LOOP, 0, 4);
 }
 
 /** @brief Draws the sample's text boxes.
@@ -178,6 +215,13 @@ void SampleTextRunner::render(int width, int height)
 	const glm::mat4 projMatrix = glm::ortho(-width / 2.0f, width / 2.0f, -height / 2.0f, height / 2.0f, kProjectionNear, kProjectionFar);
 
 	positionTextBoxes(width, height);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	for (const auto &pTextBox : m_pTextBoxes)
+	{
+		drawTextBoxOutline(*pTextBox, viewMatrix, projMatrix);
+	}
+
 	for (const auto &pTextBox : m_pTextBoxes)
 	{
 		pTextBox->render(viewMatrix, projMatrix);

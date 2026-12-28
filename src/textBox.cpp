@@ -1,8 +1,21 @@
 #include "textBox.h"
 #include "font.h"
+#include <algorithm>
+#include <cctype>
 #include <utility>
 
 using BufferHandle = std::unique_ptr<wolf::VertexBuffer, text_rendering::detail::BufferDeleter>;
+
+namespace
+{
+constexpr float kHorizontalPadding = 8.0f;
+constexpr float kVerticalPadding = 4.0f;
+
+bool isWhitespace(char character)
+{
+    return std::isspace(static_cast<unsigned char>(character)) != 0;
+}
+}
 
 /** @brief Creates a text box using the supplied font and dimensions.
  *  @param[in] font Font metrics and atlas used to render the text.
@@ -30,7 +43,7 @@ TextBox::TextBox(Font &font, const std::string str, const float width, const flo
     }
 }
 
-/** @brief Rebuilds glyph geometry and GPU buffers for the current text. */
+/** @brief Rebuilds character geometry and GPU buffers for the current text. */
 void TextBox::init()
 {
     const int newPageCount = countPages();
@@ -135,18 +148,98 @@ void TextBox::setColor(glm::vec4 color)
  */
 int TextBox::calcLineLength(std::string const sentence, int i) const
 {
-    int cursorX = 0;
-
-    for (i; i < sentence.length(); i++)
+    if (i < 0 || i >= static_cast<int>(sentence.length()))
     {
-        if (cursorX + m_font.getChar(sentence[i]).xadvance > m_textBoxWidth)
-        {
-            return cursorX;
-        }
-        cursorX += m_font.getChar(sentence[i]).xadvance;
+        return 0;
     }
 
-    return cursorX;
+    const auto lines = calcLineRanges(sentence.substr(i));
+    if (lines.empty())
+    {
+        return 0;
+    }
+
+    int lineLength = 0;
+    for (int character = lines.front().first; character < lines.front().second; ++character)
+    {
+        lineLength += m_font.getChar(sentence[i + character]).xadvance;
+    }
+    return lineLength;
+}
+
+/** @brief Calculates character ranges using word wrapping within the padded box width. */
+std::vector<std::pair<int, int>> TextBox::calcLineRanges(std::string const &sentence) const
+{
+    // Keep wrapping inside the same horizontal inset used when placing characters.
+    const int availableWidth = std::max(0, static_cast<int>(m_textBoxWidth - 2.0f * kHorizontalPadding));
+    std::vector<std::pair<int, int>> lines;
+    int start = 0;
+
+    while (start < static_cast<int>(sentence.length()))
+    {
+        // A wrap consumes its separating whitespace rather than indenting the next line.
+        while (start < static_cast<int>(sentence.length()) && isWhitespace(sentence[start]))
+        {
+            ++start;
+        }
+        if (start == static_cast<int>(sentence.length()))
+        {
+            break;
+        }
+
+        int cursorX = 0;
+        int lastWhitespace = -1;
+        int character = start;
+        for (; character < static_cast<int>(sentence.length()); ++character)
+        {
+            const int advance = m_font.getChar(sentence[character]).xadvance;
+            if (cursorX + advance > availableWidth)
+            {
+                // Prefer the last word boundary that still fits on this line.
+                if (lastWhitespace >= start)
+                {
+                    lines.emplace_back(start, lastWhitespace);
+                    start = lastWhitespace + 1;
+                    break;
+                }
+                // If no word boundary fits, split this overlong word; always consume
+                // at least one character when a single character exceeds the box.
+                if (character > start)
+                {
+                    lines.emplace_back(start, character);
+                    start = character;
+                }
+                else
+                {
+                    lines.emplace_back(character, character + 1);
+                    start = character + 1;
+                }
+                break;
+            }
+
+            cursorX += advance;
+            if (isWhitespace(sentence[character]))
+            {
+                lastWhitespace = character;
+            }
+        }
+
+        if (character == static_cast<int>(sentence.length()))
+        {
+            int end = character;
+            while (end > start && isWhitespace(sentence[end - 1]))
+            {
+                --end;
+            }
+            if (end > start)
+            {
+                lines.emplace_back(start, end);
+            }
+            break;
+        }
+    }
+
+    return lines;
 }
 
 /** @brief Counts the wraps required to fit the text within the box width.
@@ -155,20 +248,8 @@ int TextBox::calcLineLength(std::string const sentence, int i) const
  */
 int TextBox::calcNumOfLines(std::string const sentence) const
 {
-    int lines = 0;
-    float cursorX = 0;
-
-    for (int i = 0; i < sentence.length(); i++)
-    {
-        if (cursorX + m_font.getChar(sentence[i]).xadvance > m_textBoxWidth)
-        {
-            lines++;
-            cursorX = 0;
-        }
-        cursorX += m_font.getChar(sentence[i]).xadvance;
-    }
-
-    return lines;
+    const auto lines = calcLineRanges(sentence);
+    return lines.empty() ? 0 : static_cast<int>(lines.size()) - 1;
 }
 
 /** @brief Replaces the text and marks the layout dirty when it changes.
@@ -183,102 +264,100 @@ void TextBox::setText(std::string line)
     }
 }
 
-/** @brief Writes positioned glyph quads into the per-page vertex arrays. */
+/** @brief Writes positioned character quads into the per-page vertex arrays. */
 void TextBox::constructQuads(std::vector<std::vector<Vertex>> &vertices, int pageCount) const
 {
-    int lineLength;
-    float cursorX;
-    float cursorY;
-    float lineHeight = m_font.getLineHeight();
-
+    const auto lines = calcLineRanges(m_sentence);
+    const float lineHeight = static_cast<float>(m_font.getLineHeight());
+    const float availableWidth = std::max(0.0f, m_textBoxWidth - 2.0f * kHorizontalPadding);
     std::vector<int> pindex(pageCount, 0);
-    Vertex *vArray;
 
-    // left horizontal alignment
-    if (m_hAlignment == kAlignLeft)
+    if (lines.empty())
     {
-        cursorX = 0;
-    }
-    // right horizontal alignment
-    else if (m_hAlignment == kAlignRight)
-    {
-        lineLength = calcLineLength(m_sentence, 0);
-        cursorX = m_textBoxWidth - lineLength;
-    }
-    // centered horizontal alignment
-    else
-    {
-        lineLength = calcLineLength(m_sentence, 0);
-        cursorX = m_textBoxWidth / 2 - lineLength / 2;
+        return;
     }
 
-    // top down vertical alignment
+    float contentTop = -lineHeight;
+    float contentBottom = 0.0f;
+    bool hasVisibleCharacter = false;
+    for (size_t line = 0; line < lines.size(); ++line)
+    {
+        for (int i = lines[line].first; i < lines[line].second; ++i)
+        {
+            if (isWhitespace(m_sentence[i]))
+            {
+                continue;
+            }
+
+            const auto character = m_font.getChar(m_sentence[i]);
+            // BMFont yoffset is measured down from the line's top edge.
+            const float top = -static_cast<float>(line) * lineHeight + lineHeight - character.yoffset;
+            const float bottom = top - character.height;
+            contentTop = hasVisibleCharacter ? std::max(contentTop, top) : top;
+            contentBottom = hasVisibleCharacter ? std::min(contentBottom, bottom) : bottom;
+            hasVisibleCharacter = true;
+        }
+    }
+
+    float firstLineY;
+    // Align the actual character bounds (not the font's nominal line boxes) to the
+    // requested edge or center, so descenders remain inside the text box.
     if (m_vAlignment == kAlignTop)
     {
-        cursorY = m_textBoxHeight - m_font.getSize();
+        firstLineY = m_textBoxHeight - kVerticalPadding - contentTop;
     }
-    // centered vertical alignment
-    else if (m_vAlignment == kAlignVCenter)
-    {
-        cursorY = (m_textBoxHeight - (calcNumOfLines(m_sentence) - lineHeight)) / 2;
-    }
-    // bottom down vertical alignment
     else if (m_vAlignment == kAlignBottom)
     {
-        cursorY = calcNumOfLines(m_sentence) * lineHeight;
+        firstLineY = kVerticalPadding - contentBottom;
     }
-
-    // position quads vertices
-    for (int i = 0; i < m_sentence.length(); i++)
+    else
     {
-        float u = static_cast<float>(m_font.getChar(m_sentence[i]).x);
-        float v = static_cast<float>(m_font.getChar(m_sentence[i]).y);
-        float width = static_cast<float>(m_font.getChar(m_sentence[i]).width);
-        float height = static_cast<float>(m_font.getChar(m_sentence[i]).height);
-        float xoffset = static_cast<float>(m_font.getChar(m_sentence[i]).xoffset);
-        float yoffset = 0;
-        int page = m_font.getChar(m_sentence[i]).page % pageCount;
-
-        // adjust height specifically for problematic letters
-        if (m_sentence[i] == 'g' || m_sentence[i] == 'j' || m_sentence[i] == 'p' || m_sentence[i] == 'q' || m_sentence[i] == 'y')
-        {
-            yoffset = static_cast<float>(-m_font.getChar(m_sentence[i]).yoffset / 2);
-        }
-
-        if (cursorX + m_font.getChar(m_sentence[i]).xadvance > m_textBoxWidth)
-        {
-            switch (m_hAlignment)
-            {
-            case kAlignRight:
-                lineLength = calcLineLength(m_sentence, i);
-                cursorX = m_textBoxWidth - lineLength;
-                cursorY -= lineHeight;
-                break;
-
-            case kAlignCenter:
-                lineLength = calcLineLength(m_sentence, i);
-                cursorX = m_textBoxWidth / 2 - lineLength / 2;
-                cursorY -= lineHeight;
-                break;
-
-            default:
-                cursorX = 0;
-                cursorY -= lineHeight;
-            }
-        }
-
-        vArray = vertices[page].data();
-
-        vArray[pindex[page]++] = {cursorX + xoffset, cursorY + yoffset, 0, u / 255, (v + height) / 255};                   // bottom left
-        vArray[pindex[page]++] = {cursorX + xoffset, cursorY + height + yoffset, 0, u / 255, v / 255};                     // top left
-        vArray[pindex[page]++] = {cursorX + width + xoffset, cursorY + height + yoffset, 0, (u + width) / 255, v / 255};   // top right
-        vArray[pindex[page]++] = {cursorX + width + xoffset, cursorY + height + yoffset, 0, (u + width) / 255, v / 255};   // top right
-        vArray[pindex[page]++] = {cursorX + width + xoffset, cursorY + yoffset, 0, (u + width) / 255, (v + height) / 255}; // bottom right
-        vArray[pindex[page]++] = {cursorX + xoffset, cursorY + yoffset, 0, u / 255, (v + height) / 255};                   // bottom left
-
-        cursorX += m_font.getChar(m_sentence[i]).xadvance;
+        firstLineY = (m_textBoxHeight - (contentTop - contentBottom)) / 2.0f - contentBottom;
     }
 
+    for (size_t line = 0; line < lines.size(); ++line)
+    {
+        int lineLength = 0;
+        for (int i = lines[line].first; i < lines[line].second; ++i)
+        {
+            lineLength += m_font.getChar(m_sentence[i]).xadvance;
+        }
+
+        float cursorX = kHorizontalPadding;
+        if (m_hAlignment == kAlignRight)
+        {
+            cursorX += availableWidth - lineLength;
+        }
+        else if (m_hAlignment != kAlignLeft)
+        {
+            cursorX += (availableWidth - lineLength) / 2.0f;
+        }
+
+        const float lineY = firstLineY - static_cast<float>(line) * lineHeight;
+        for (int i = lines[line].first; i < lines[line].second; ++i)
+        {
+            const auto character = m_font.getChar(m_sentence[i]);
+            const float u = static_cast<float>(character.x);
+            const float v = static_cast<float>(character.y);
+            const float width = static_cast<float>(character.width);
+            const float height = static_cast<float>(character.height);
+            const float left = cursorX + character.xoffset;
+            // Convert the top-down BMFont offset to this box's bottom-up coordinates.
+            const float top = lineY + lineHeight - character.yoffset;
+            const float bottom = top - height;
+            const int page = character.page % pageCount;
+            Vertex *vArray = vertices[page].data();
+
+            vArray[pindex[page]++] = {left, bottom, 0, u / 255, (v + height) / 255};						// bottom left
+            vArray[pindex[page]++] = {left, top, 0, u / 255, v / 255};									    // top left
+            vArray[pindex[page]++] = {left + width, top, 0, (u + width) / 255, v / 255};					// top right
+            vArray[pindex[page]++] = {left + width, top, 0, (u + width) / 255, v / 255};					// top right
+            vArray[pindex[page]++] = {left + width, bottom, 0, (u + width) / 255, (v + height) / 255};		// bottom right
+            vArray[pindex[page]++] = {left, bottom, 0, u / 255, (v + height) / 255};						// bottom left
+
+            cursorX += character.xadvance;
+        }
+    }
 }
 
 /** @brief Rebuilds text geometry when a setter has invalidated the layout. */
